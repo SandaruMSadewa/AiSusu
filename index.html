@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ai SUSU - Modern Tutor</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            900: '#7f1d1d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', "Segoe UI", 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+        .prose p { margin-bottom: 1.2em; line-height: 1.8; }
+        .prose ul, .prose ol { margin-bottom: 1.2em; padding-left: 1.5em; }
+        .prose li { margin-bottom: 0.5em; }
+        .prose h1, .prose h2, .prose h3 { font-weight: 600; margin-top: 1.5em; margin-bottom: 0.7em; color: inherit; }
+        .prose strong { color: inherit; font-weight: 600; }
+        
+        .math-block { overflow-x: auto; padding: 10px 0; margin: 10px 0; }
+        
+        .glass-header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass-header {
+            background: rgba(15, 23, 42, 0.7);
+        }
+        
+        .glass-input {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .dark .glass-input {
+            background: rgba(30, 41, 59, 0.85);
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .message-enter {
+            animation: messageSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        textarea::-webkit-scrollbar { display: none; }
+        textarea { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-[#0B1120] text-slate-800 dark:text-slate-200 h-screen flex flex-col overflow-hidden transition-colors duration-500 relative">
+
+    <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-brand-500/10 dark:bg-brand-500/5 blur-[120px]"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-orange-500/10 dark:bg-orange-500/5 blur-[120px]"></div>
+    </div>
+
+    <header class="glass-header border-b border-slate-200/50 dark:border-slate-800/50 fixed top-0 w-full z-40 transition-colors duration-500">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-500 to-rose-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
+                    <i class="fa-solid fa-bolt text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Ai SUSU</h1>
+                    <p class="text-[10px] uppercase tracking-wider text-brand-600 dark:text-brand-400 font-semibold">By Sandaru One</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="clear-btn" class="text-sm px-4 py-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-all font-medium">
+                    <i class="fa-solid fa-broom mr-1.5"></i> Clear
+                </button>
+                <button id="theme-toggle" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                    <i id="theme-icon" class="fa-solid fa-moon text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="output-area" class="flex-grow overflow-y-auto w-full z-10 pt-24 pb-48 px-4 sm:px-6 relative flex flex-col items-center">
+        <div class="w-full max-w-4xl flex flex-col gap-8">
+            <div id="welcome-screen" class="flex flex-col items-center justify-center text-center mt-12 mb-8 animate-fade-in-up">
+                <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-brand-500 to-rose-600 flex items-center justify-center text-white shadow-2xl shadow-brand-500/20 mb-6">
+                    <i class="fa-solid fa-graduation-cap text-4xl"></i>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-4 tracking-tight">How can I help you learn?</h2>
+                <p class="text-slate-500 dark:text-slate-400 max-w-lg mx-auto text-lg">
+                    I'm your AI Physics Tutor. Ask me any complex problem to solve.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-10 w-full max-w-2xl">
+                    <button class="suggestion-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-300 dark:hover:border-brand-700 transition-all shadow-sm">
+                        <i class="fa-solid fa-rocket text-brand-500 mb-2 text-xl"></i>
+                        <p class="font-medium text-slate-800 dark:text-slate-200 text-sm">Explain Newton's Second Law</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">with a simple real-world example</p>
+                    </button>
+                    <button class="suggestion-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-300 dark:hover:border-brand-700 transition-all shadow-sm">
+                        <i class="fa-solid fa-magnet text-blue-500 mb-2 text-xl"></i>
+                        <p class="font-medium text-slate-800 dark:text-slate-200 text-sm">What is Magnetic Flux?</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Give me the equations and units</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading-indicator" class="hidden w-full max-w-4xl mt-4 mb-4 items-center gap-4 text-slate-500 dark:text-slate-400 pl-2">
+            <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center animate-pulse">
+                <i class="fa-solid fa-robot text-sm"></i>
+            </div>
+            <div class="flex space-x-1.5 items-center">
+                <span class="text-sm font-medium">Ai SUSU is thinking</span>
+                <span id="loading-time" class="text-xs text-brand-500 font-semibold ml-1"></span>
+                <div class="flex space-x-1 ml-1 translate-y-[2px]">
+                    <div class="w-1.5 h-1.5 bg-brand-500 rounded-full animate-bounce" style="animation-delay: -0.3s"></div>
+                    <div class="w-1.5 h-1.5 bg-brand-500 rounded-full animate-bounce" style="animation-delay: -0.15s"></div>
+                    <div class="w-1.5 h-1.5 bg-brand-500 rounded-full animate-bounce"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="error-message" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-red-600 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-fade-in-up">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="error-text" class="text-sm font-medium">Error message here</span>
+    </div>
+
+    <div class="fixed bottom-0 w-full z-40 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-[#0B1120] dark:via-[#0B1120] pt-10 pb-6 px-4">
+        <div class="max-w-4xl mx-auto relative">
+            <div class="glass-input border border-slate-200 dark:border-slate-700 shadow-2xl shadow-brand-500/5 rounded-3xl p-2 flex items-end gap-2 transition-all">
+                <textarea id="question-input" rows="1" class="w-full max-h-[200px] bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none resize-none py-3.5 px-4 text-[15px] leading-relaxed" placeholder="Message Ai SUSU..."></textarea>
+                <button id="solve-btn" class="w-11 h-11 flex-shrink-0 rounded-full bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all mb-1 mr-1 shadow-md shadow-brand-500/20">
+                    <i class="fa-solid fa-arrow-up text-lg"></i>
+                </button>
+            </div>
+            <p class="text-center text-[11px] text-slate-400 dark:text-slate-500 mt-3 font-medium">
+                Ai SUSU can make mistakes. Check important info.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const questionInput = document.getElementById('question-input');
+            const solveBtn = document.getElementById('solve-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const outputArea = document.getElementById('output-area');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const errorContainer = document.getElementById('error-message');
+            const errorText = document.getElementById('error-text');
+            const welcomeScreen = document.getElementById('welcome-screen');
+            const suggestionBtns = document.querySelectorAll('.suggestion-btn');
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            const loadingTimeDisplay = document.getElementById('loading-time');
+
+            let chatHistory = [];
+            let timerInterval = null;
+
+            questionInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+                solveBtn.disabled = this.value.trim() === '';
+            });
+
+            if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+            }
+
+            themeToggleBtn.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                const isDark = document.documentElement.classList.contains('dark');
+                localStorage.setItem('color-theme', isDark ? 'dark' : 'light');
+                themeIcon.classList.replace(isDark ? 'fa-moon' : 'fa-sun', isDark ? 'fa-sun' : 'fa-moon');
+            });
+
+            suggestionBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    questionInput.value = btn.querySelector('p.font-medium').innerText;
+                    questionInput.dispatchEvent(new Event('input'));
+                    questionInput.focus();
+                });
+            });
+
+            function appendMessage(role, text) {
+                if(welcomeScreen) welcomeScreen.classList.add('hidden');
+                const isUser = role === 'user';
+                const wrapper = document.createElement('div');
+                wrapper.className = `message-enter flex w-full max-w-4xl gap-4 mb-6 ${isUser ? 'flex-row-reverse' : ''}`;
+                
+                const avatar = isUser 
+                    ? `<div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-user text-slate-500 dark:text-slate-400 text-sm"></i></div>`
+                    : `<div class="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-robot text-sm"></i></div>`;
+                
+                const content = isUser 
+                    ? `<div class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-5 py-3.5 rounded-3xl rounded-tr-sm max-w-[85%] text-[15px]">${text.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</div>`
+                    : `<div class="prose prose-slate dark:prose-invert text-slate-800 dark:text-slate-200 max-w-full overflow-hidden leading-relaxed pt-1">${marked.parse(text)}</div>`;
+
+                wrapper.innerHTML = avatar + content;
+                outputArea.querySelector('.max-w-4xl').appendChild(wrapper);
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+                if (!isUser && window.renderMathInElement) {
+                    renderMathInElement(wrapper, {
+                        delimiters: [
+                            {left: '$$', right: '$$', display: true},
+                            {left: '$', right: '$', display: false}
+                        ],
+                        throwOnError: false
+                    });
+                }
+            }
+
+            async function solveQuestion() {
+                const question = questionInput.value.trim();
+                if (!question) return;
+
+                appendMessage('user', question);
+                chatHistory.push({ role: 'user', content: question });
+
+                questionInput.value = '';
+                questionInput.style.height = 'auto';
+                solveBtn.disabled = true;
+                loadingIndicator.classList.remove('hidden');
+                loadingIndicator.style.display = 'flex';
+
+                const loadingSteps = ["Reading problem...", "Applying formulas...", "Solving...", "Almost there..."];
+                let step = 0;
+                loadingTimeDisplay.innerText = `(${loadingSteps[0]})`;
+                timerInterval = setInterval(() => {
+                    step = (step + 1) % loadingSteps.length;
+                    loadingTimeDisplay.innerText = `(${loadingSteps[step]})`;
+                }, 2000);
+
+                const systemPrompt = `You are a friendly Sri Lankan Physics teacher. Explain in conversational/spoken Sinhala (Singlish). Use English for science terms/equations. Use LaTeX $...$ for math.`;
+
+                try {
+                    const response = await fetch('/api/solve', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            messages: [{ role: 'system', content: systemPrompt }, ...chatHistory.slice(-5)]
+                        })
+                    });
+
+                    if (!response.ok) throw new Error('Server Error');
+                    const data = await response.json();
+                    const aiAnswer = data.choices[0].message.content;
+
+                    clearInterval(timerInterval);
+                    loadingIndicator.classList.add('hidden');
+                    loadingIndicator.style.display = 'none';
+                    appendMessage('ai', aiAnswer);
+                    chatHistory.push({ role: 'assistant', content: aiAnswer });
+
+                } catch (error) {
+                    clearInterval(timerInterval);
+                    loadingIndicator.classList.add('hidden');
+                    appendMessage('ai', "⚠️ Error: " + error.message);
+                }
+            }
+
+            solveBtn.addEventListener('click', solveQuestion);
+            questionInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if(!solveBtn.disabled) solveQuestion();
+                }
+            });
+
+            clearBtn.addEventListener('click', () => {
+                if(confirm("Start new conversation?")) {
+                    chatHistory = [];
+                    const container = outputArea.querySelector('.max-w-4xl');
+                    container.querySelectorAll('.message-enter').forEach(m => m.remove());
+                    welcomeScreen.classList.remove('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
